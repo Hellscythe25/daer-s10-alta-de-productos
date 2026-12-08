@@ -13,24 +13,36 @@ export default function Catalogo({ llave }) {
   const [estado, setEstado] = useState("cargando"); // "cargando" | "listo" | "error"
 
   useEffect(() => {
-    // TODO 3. Pedir la lista con listarProductos(): si llega, guardarla con setProductos y pasar a "listo";
-    //         si falla (.catch), pasar a "error". OJO con el segundo argumento de useEffect: la lista se pide
-    //         UNA sola vez, al montar el componente. ¿Qué pasa si no lo ponen? Miren la terminal de `npm run api`.
+    // TODO 3. Pedir la lista UNA vez al montar: el [] del final dice que el efecto no depende de nada.
+    let vigente = true; // si el componente se desmonta antes de que responda la API, no se toca el estado
+    listarProductos()
+      .then((lista) => {
+        if (!vigente) return;
+        setProductos(lista);
+        setEstado("listo");
+      })
+      .catch(() => {
+        if (vigente) setEstado("error");
+      });
+    return () => {
+      vigente = false;
+    };
   }, []);
 
   function agregar(nuevo) {
-    // TODO 4. Sumar al final de la lista el producto que devolvió la API, con un arreglo NUEVO (como en la
-    //         semana 9: nada de push). Pista: setProductos((previos) => ...).
+    // TODO 4. Arreglo NUEVO con el producto al final (nada de push), sin volver a pedir la lista.
+    setProductos((previos) => [...previos, nuevo]);
   }
 
   return (
     <section aria-labelledby="titulo-catalogo" className="mb-4">
       <h2 id="titulo-catalogo" className="h4">Catálogo</h2>
-      {/* TODO 5. Según `estado`:
-                  "cargando" → <p className="text-body-secondary">Cargando productos…</p>
-                  "error"    → <p className="alert alert-danger">No se pudo cargar el catálogo. ¿Está encendida la API?</p>
-                  "listo"    → la tabla (y solo entonces). */}
-      <TablaProductos productos={productos} />
+      {/* TODO 5. Lo que se ve según `estado` (el «recuperado» de la guía del aula, más el error). */}
+      {estado === "cargando" && <p className="text-body-secondary">Cargando productos…</p>}
+      {estado === "error" && (
+        <p className="alert alert-danger">No se pudo cargar el catálogo. ¿Está encendida la API?</p>
+      )}
+      {estado === "listo" && <TablaProductos productos={productos} />}
       <FormularioAlta llave={llave} onCreado={agregar} />
     </section>
   );
