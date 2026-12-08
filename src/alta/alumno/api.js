@@ -4,19 +4,35 @@
 // con 400 o 401, fetch lo da por bueno: hay que mirar `respuesta.ok` (true solo con 200 a 299).
 import { API_URL, ErrorApi } from "@comun/api-base.js";
 
+// El cuerpo de la respuesta como JSON, o null si la API no mandó JSON (un error 500 en HTML, por ejemplo).
+async function leerCuerpo(respuesta) {
+  try {
+    return await respuesta.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function listarProductos() {
   const respuesta = await fetch(`${API_URL}/api/productos/`);
-  // TODO 12. Si la respuesta no es ok, lanzar new ErrorApi(respuesta.status, cuerpo), donde cuerpo es el JSON
-  //          que mandó la API (o null si no mandó JSON). Si es ok, devolver la lista.
-  return respuesta.json();
+  // TODO 12. Un 500 no hace lanzar a fetch: se revisa respuesta.ok a mano.
+  const cuerpo = await leerCuerpo(respuesta);
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status, cuerpo);
+  return cuerpo;
 }
 
 export async function crearProducto(datos, llave) {
-  // TODO 13. POST a `${API_URL}/api/productos/` con:
-  //            - la cabecera "Content-Type": "application/json"
-  //            - la cabecera Authorization: `Token ${llave}` (la llave de la semana 8)
-  //            - el cuerpo: JSON.stringify(datos)
-  //          Si la respuesta no es ok, lanzar ErrorApi con el código y el JSON del error (el 400 de DRF trae
-  //          {"campo": ["mensaje"]}). Si es ok, devolver el producto creado, que ya trae el id que le dio la API.
-  throw new Error("crearProducto: todavía no está hecho (TODO 13)");
+  // TODO 13. POST con JSON y la llave (token de la semana 8) en Authorization.
+  const respuesta = await fetch(`${API_URL}/api/productos/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Token ${llave}`,
+    },
+    body: JSON.stringify(datos),
+  });
+  const cuerpo = await leerCuerpo(respuesta);
+  // Un 400 (datos rechazados) o un 401 (llave mala) NO son un «guardado»: se lanza ErrorApi.
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status, cuerpo);
+  return cuerpo; // el producto creado, con el id que le dio la API
 }

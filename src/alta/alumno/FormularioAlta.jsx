@@ -56,21 +56,27 @@ export default function FormularioAlta({ llave, onCreado }) {
       onCreado(nuevo); // el evento «sube» al Catalogo, que suma el producto a la tabla
       setCampos(VACIO);
       setAviso({ tipo: "exito", texto: `Producto guardado: ${nuevo.nombre} (id ${nuevo.id}).` });
-    } catch {
-      // TODO 14 (Parte 3): qué decir según el error.
-      setAviso({ tipo: "error", texto: "No se pudo guardar." });
+    } catch (error) {
+      // TODO 14 (Parte 3): qué decir según el error. Lo escrito NO se borra: se puede corregir y reintentar.
+      if (error instanceof ErrorApi && error.status === 400) {
+        // DRF manda { campo: ["mensaje", ...] }: cada mensaje va debajo de su campo.
+        const delServidor = {};
+        for (const [nombreCampo, mensajes] of Object.entries(error.cuerpo ?? {})) {
+          delServidor[nombreCampo] = Array.isArray(mensajes) ? mensajes.join(" ") : String(mensajes);
+        }
+        setErrores(delServidor);
+        setAviso({ tipo: "error", texto: "La API rechazó el producto: revisen los campos marcados." });
+      } else if (error instanceof ErrorApi && (error.status === 401 || error.status === 403)) {
+        setAviso({ tipo: "error", texto: "Necesitas una llave válida para dar de alta productos." });
+      } else if (error instanceof ErrorApi) {
+        setAviso({ tipo: "error", texto: `La API respondió con un error (${error.status}).` });
+      } else {
+        // fetch lanzó: la API no respondió (apagada, sin red o CORS).
+        setAviso({ tipo: "error", texto: "No se pudo conectar con la API." });
+      }
     } finally {
       setEnviando(false);
     }
-
-    // TODO 14. (Parte 3) Qué decir según el error:
-    //         - ErrorApi con status 400: los mensajes de la API debajo de cada campo (error.cuerpo trae
-    //           { campo: ["mensaje", ...] }: unirlos con join(" ") y guardarlos con setErrores) y el aviso
-    //           "La API rechazó el producto: revisen los campos marcados."
-    //         - ErrorApi con 401 o 403: "Necesitas una llave válida para dar de alta productos."
-    //         - otro ErrorApi: `La API respondió con un error (${error.status}).`
-    //         - cualquier otro error (fetch no pudo conectar): "No se pudo conectar con la API."
-    //         Lo escrito en el formulario NO se borra si algo falla.
   }
 
   // Las propiedades de cada campo controlado: id (para el label), name, value y onChange.
