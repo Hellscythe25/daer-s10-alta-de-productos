@@ -35,7 +35,10 @@ export default function FormularioAlta({ llave, onCreado }) {
     setCampos((previos) => ({ ...previos, [name]: value }));
   }
 
-  async function guardar() {
+  async function guardar(evento) {
+    // CORREGIDO (fallo 2): sin preventDefault el navegador envía el formulario por su cuenta y recarga la
+    // página con los datos en la barra de direcciones; el usuario no ve si se guardó. Va antes de cualquier await.
+    evento.preventDefault();
     const encontrados = validar(campos);
     setErrores(encontrados);
     setAviso(null);
