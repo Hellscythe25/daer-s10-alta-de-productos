@@ -25,5 +25,10 @@ export async function crearProducto(datos, llave) {
     },
     body: JSON.stringify(datos),
   });
-  return respuesta.json();
+  // CORREGIDO (fallo 4): la IA dijo «si la API falla, fetch lanza un error», y es falso: fetch solo lanza si
+  // no hay respuesta. Un 400 o un 401 llegan con ok = false y el JSON del error se tomaba como el producto
+  // («Producto guardado: undefined»). Se lanza ErrorApi a mano, como en listarProductos.
+  const cuerpo = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status, cuerpo);
+  return cuerpo;
 }
