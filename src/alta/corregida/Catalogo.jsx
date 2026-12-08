@@ -26,7 +26,9 @@ export default function Catalogo({ llave }) {
         setError(true);
         setCargando(false);
       });
-  });
+    // CORREGIDO (fallo 1): sin el [], cada setProductos vuelve a pintar, el efecto vuelve a correr y pide la
+    // lista otra vez: un bucle de cientos de GET por segundo. Con [] se pide una sola vez, al montar.
+  }, []);
 
   function agregar(nuevo) {
     setProductos((previos) => [...previos, nuevo]);
